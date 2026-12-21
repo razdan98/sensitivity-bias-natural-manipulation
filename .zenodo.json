@@ -4,7 +4,28 @@
   "creators": [
     {
       "name": "Danino, Raz",
-      "affiliation": "Tel Aviv University"
+      "affiliation": "Tel Aviv University",
+      "orcid": "0009-0001-3034-0378"
+    },
+    {
+      "name": "Levi, Adva",
+      "affiliation": "Tel Aviv University",
+      "orcid": "0009-0009-0795-3924"
+    },
+    {
+      "name": "Moran, Rani",
+      "affiliation": "Queen Mary University of London",
+      "orcid": "0000-0002-7641-2402"
+    },
+    {
+      "name": "Rotello, Caren M.",
+      "affiliation": "University of Massachusetts Amherst",
+      "orcid": "0000-0002-9308-4818"
+    },
+    {
+      "name": "Goshen-Gottstein, Yonatan",
+      "affiliation": "Tel Aviv University",
+      "orcid": "0000-0003-0345-6727"
     }
   ],
   "license": "CC-BY-4.0",

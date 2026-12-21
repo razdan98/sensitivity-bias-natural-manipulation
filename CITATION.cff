@@ -3,8 +3,25 @@ message: "If you use these data, code or materials, please cite them as below."
 title: "Data, code and materials for: Tackling the Sensitivity-Bias Confound in Measures of Recognition Memory: Evidence from a Natural Bias Manipulation"
 authors:
   - family-names: Danino
-    given-names: Raz
+    given-names: "Raz"
     affiliation: "Tel Aviv University"
+    orcid: "https://orcid.org/0009-0001-3034-0378"
+  - family-names: Levi
+    given-names: "Adva"
+    affiliation: "Tel Aviv University"
+    orcid: "https://orcid.org/0009-0009-0795-3924"
+  - family-names: Moran
+    given-names: "Rani"
+    affiliation: "Queen Mary University of London"
+    orcid: "https://orcid.org/0000-0002-7641-2402"
+  - family-names: Rotello
+    given-names: "Caren M."
+    affiliation: "University of Massachusetts Amherst"
+    orcid: "https://orcid.org/0000-0002-9308-4818"
+  - family-names: Goshen-Gottstein
+    given-names: "Yonatan"
+    affiliation: "Tel Aviv University"
+    orcid: "https://orcid.org/0000-0003-0345-6727"
 version: "1.0.1"
 license: CC-BY-4.0
 type: dataset
