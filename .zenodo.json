@@ -1,0 +1,19 @@
+{
+  "title": "Data, code and materials for: Tackling the Sensitivity-Bias Confound in Measures of Recognition-Memory: Evidence from a Natural Bias Manipulation",
+  "upload_type": "dataset",
+  "creators": [
+    {
+      "name": "Danino, Raz",
+      "affiliation": "Tel Aviv University"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "access_right": "open",
+  "keywords": [
+    "recognition memory",
+    "signal detection theory",
+    "response bias",
+    "sensitivity measures"
+  ],
+  "description": "Anonymized data, experiment code, stimuli, analysis scripts and results for the manuscript: Tackling the Sensitivity-Bias Confound in Measures of Recognition-Memory: Evidence from a Natural Bias Manipulation."
+}

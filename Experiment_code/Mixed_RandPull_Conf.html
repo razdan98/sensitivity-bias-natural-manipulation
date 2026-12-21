@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My experiment</title>
+    <script src="jspsych/jspsych.js"></script>
+    <script src="jspsych/plugin-html-keyboard-response.js"></script>
+    <script src="jspsych/plugin-html-button-response.js"></script>
+    <script src="jspsych/plugin-fullscreen.js"></script>
+    <script src="jspsych/plugin-instructions.js"></script>
+    <link href="jspsych/jspsych.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body></body>
+  <script>
+/* 
+This experiment is a basic recognition test
+*/
+
+// Helpful functions 
+var stimuliListsMaker = function (len, target_list, lure_list, stimuli_array, val_type) {
+    shuffled_list = jsPsych.randomization.shuffle(stimuli_array);
+    for (let i = 0; i < len; i++) {
+        target_list[i] = {
+            stimulus: shuffled_list[i], stimulus_type: 'Old_' + val_type,
+        };
+        lure_list[i] = {
+            stimulus: shuffled_list[i + len], stimulus_type: 'New_' + val_type
+        };
+    };
+};
+
+
+const jsPsych = initJsPsych({
+});
+
+/* Declaring experiment parameters */
+var subjectNum = jsPsych.randomization.randomInt(1, 4);
+var NW_rand = jsPsych.randomization.randomInt(1, 2)
+////////////////////////////////
+const TEST_STIMULI_LIST_LENGTH = 88;
+const PRATICE_STIMULI_LIST_LENGTH = 10; //10
+var block = 0;
+var count2NW = 0;
+const STIMULI_NONS_GRP_ORDR = [[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48], [49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97]]
+
+
+/* Creating the empty timeline */
+var timeline = [];
+jsPsych.data.addProperties({subjectType: subjectNum});
+
+/* Opening fullscreen */
+timeline.push({
+    type: jsPsychFullscreen,
+    message: "<p>the experiment will switch to full-screen mode when you press the button below</p>",
+    fullscreen_mode: true
+});
+
+/* Creating the first few screens of the experiment, the 'welcome' message */
+var welcome1 = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4 style=font-size:35px> Welcome to our experiment </h4>"+
+    "<p> Please note that you can only proceed using a table-top or lap-top computer </p>"+
+    "<p> (Smartphones and Tablets are not supported). </p>"+
+    "<br>",
+    prompt: "<p style=font-size:20px> Press any key to continue. </p>",
+    post_trial_gap: 1000
+};
+timeline.push(welcome1);
+var welcome2 = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4 style=font-size:35px> This experiment will require approx. 25 minutes of your time. </h4>" + 
+    "<p> <strong>Importantly</strong>, we ask that you focus exclusively on our tasks, so as to help us achieve </p>" + 
+    "<p> the most accurate results. If you have any distractions around you (like your cellphone, TV etc.), </p>"+
+    "<p> we kindly ask you to close or silence them to help you better concentrate on our memory tasks. </p>" + "<br>"+
+    "<p> Because accuracy is so important to us, we will grant a monetary bonus in the form of </p>" +
+    "<p> an increase of 50% to the payment for participation in this experiment.  </p>" +
+    "<p> The bonus will be awarded to the top 20% of the participants. </p>" +   "<br>",
+    prompt: "<p style=font-size:20px> Press any key if you are <em>ready</em> to start the experiment. </p>",
+    post_trial_gap: 1000
+};
+timeline.push(welcome2);
+
+
+/* Creating the instructions */
+var instructions = {
+        type: jsPsychInstructions,
+        pages: [
+            '<h4 style=font-size:35px> Study instructions </h4>' + 
+            '<p> In this experiment, you will be presented with a few memory tasks, using English words. </p>' + 
+            '<p> Each memory task will include a <ins>study phase</ins> and a <ins>test phase</ins>. </p>' + 
+            '<br>' +
+            '<p> The results of this experiment have significance for measuring memory in neurologically </p>'+ 
+            '<p> impaired patients. Please try your hardest to remember the words as best as possible. </p>'+ '<br>',
+    
+            '<h4 style=font-size:35px> The study phase </h4>' + 
+            '<p>  In the study phase of the experiment, a list of words will be presented to you, </p>' + 
+            '<p>  one word at a time, each for only a second or two. </p>' + 
+            "<img src='images/studyExample1.PNG'></img>" + 
+            '<p> Your task is to try and memorize these words. On a subsequent test phase, we will examine </p>'+ 
+            '<p> your memory for these words. </p>',
+    
+            '<h4 style=font-size:35px> The study phase </h4>' +  
+            '<p> Most of the words you will be presented with are real words in English, like <b>CHAIR</b> and <b>TIGER</b>. </p>' + 
+            "<p> However, every so often you will be presented with non-words, like <b>BLIF</b> or <b>CHID</b>. </p>" + 
+            '<p> These may look like real words, but are not legal words in English. You do not need to remember </p>'+ 
+            '<p> them for the later memory test.  However, we ask that whenever such a non-word appears, </p>'+ 
+            '<p> you <u>press the spacebar</u>. </p>' + 
+            '<br>'+
+            '<p> <u>To be clear:</u> All words in English must be remembered. For these words there is no need to </p>' + 
+            '<p> press any key. Non-words need not be remembered, but please press the space bar.</p>',
+    
+            '<h4 style=font-size:35px> The test phase </h4>' +  
+            '<p> The test phase will begin after you complete the study phase. </p>' + 
+            '<p> In the test phase, you will also be presented with a list of words, one word at a time. </p>' + 
+            "<p> For each word, we ask you to decide whether the word </p>"+
+            "<p> had appeared in the preceding study phase (the word is 'old') </p>" +
+            "<p> or had not appeared in the preceding list (the word is 'new') </p>" +
+            "<img src='images/testExample1.PNG' width=396 height=242></img>"+
+            '<p> We ask that you make your decision on a confidence scale, as presented in the image above. </p>',
+    
+            '<h4 style=font-size:35px> The test phase </h4>' +
+            "<img src='images/testExample1.PNG' width=396 height=242></img>"+
+            "<p> Using the keyboard numbers, if you are very confident that the word is 'old', press 6. </p>" + 
+            "<p> If you remember the word appeared, but are less confident, then press 5. </p>" +
+            "<p> For the least confidence 'old' memories, respond with a 4. </p>" +
+            "<p> Thus, responses 4, 5 and 6 all reflect decisions that a word is 'old' but with </p>" +
+            "<p> varying degrees of confidence. </p>" +
+            "<img src='images/keyboardExample.PNG'></img>" ,
+    
+            '<h4 style=font-size:35px> The test phase </h4>' +
+            "<img src='images/testExample1.PNG' width=396 height=242></img>"+ 
+            "<p> On the other hand, responses 1, 2 and 3 reflect decisions that a word is 'new'. </p>" + 
+            "<p> Specifically, if you are very confident that the word is 'new', press 1. </p>"+ 
+            "<p> Likewise, respond 2 or 3 for 'new' words for which you are less confident. </p>"+ 
+            "<img src='images/keyboardExample.PNG'></img>" ,
+    
+            '<h4 style=font-size:35px> Almost there... </h4>' + 
+            '<p> Once the test phase will end, you will move on to the next memory task. All tasks will </p>' +
+            '<p> include a study phase followed by a test phase. </p>' +  
+            '<br>' + 
+            '<p> To make sure you understood these instructions, we will now present you with a short </p>' +
+            '<p> practice session, including both a study phase and a test phase. <u>This is not the actual</u> </p>' +
+            '<p> <u>experiment</u>, but just a short demonstration of how the study and test phases will look like. </p>' +
+            '<br>' +
+            "<p style=font-size:25px> Press 'next' to begin the practice session. </p>",
+        ],
+        show_clickable_nav: true
+    };
+timeline.push(instructions);
+
+
+/* Creating the initial window of each block (before study phase) */
+var initStudy_practice = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: 
+    "<p> Press any key to begin the <b>practice</b> study phase. </p>" +
+    "<p> Remember: Try and remember the words as best as possible. </p>" +
+    "<br>" + "<br>",
+    //prompt: "<p style=font-size:25px> Press any key to begin </p>",
+    post_trial_gap: 1000,
+};
+
+var initStudy_b1 = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4> Great Job! </h4>" +
+    "<p> You completed the practice session. </p>" +
+    "<p> Now that you understand the task, press any key to begin the actual experiment. </p>" +
+    "<p> From this part the experiment will take about 20 minutes. </p>" +
+    "<p> Remember: Try and remember the words as best as possible. </p>"+
+    "<br>" ,
+    prompt: "<p style=font-size:25px> Press any key to begin the experiment :) </p>",
+    post_trial_gap: 1000,
+};
+
+var initStudy_b2 = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4> New memory task </h4>" +
+    "<p> You are about to begin a new task, including new study and test phases. </p>" +
+    "<p> Remember: Try and remember the words as best as possible. </p>"+ "<p> Also, <b>remember to press the spacebar if a non-word appears.</b> </p>"+
+    "<br>",
+    prompt: "<p style=font-size:25px> Press any key to continue the experiment :) </p>",
+    post_trial_gap: 1000,
+    on_finish: function () {
+        block++
+    }
+};
+
+/* Creating the initial window of each test phase, also to inform the participant of the implied base rate */
+var initTest_practice = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus:"<p> You completed the practice study phase! </p> <p> Now, you will begin the practice test phase. </p>" +
+    "<br>" + "<br>",
+    prompt: "<br>" + "<p style=font-size:25px> Press any key to begin </p>",
+    post_trial_gap: 1000
+};
+
+var initTest = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: ' ',
+    prompt: "<br>"+"<p style=font-size:25px> Press any key to begin </p>",
+    post_trial_gap: 1000,
+    on_start: function(initTest) {
+        initTest.stimulus = "<p> You completed the study phase! Now, you will begin the test phase. </p>" + "<br>" + 
+        "<p> Remember – the top 20% of participants in this experiment will receive a monetary bonus, </p>" +
+        "<p> with a 50% increase in payment for their participation in this experiment.  </p>" + "<br>";
+    }
+};
+
+// Creating the final window of the first block, to separate between Block1 and Block2
+var endTest_b1 = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4> Excellent! </h4>" +
+    "<p> You completed the first memory task. </p>" +
+    "<p> If you need, now is the time to take a small break (but keep the experiment window open). <p>" +
+    "<br>",
+    prompt: "<p style=font-size:25px> Press any key to continue to the next memory task </p>",
+    post_trial_gap: 1000,
+};
+
+/* Creating a fixation screen that stays for "trial duration" and does not response to any key */
+var study_fixation = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: '<div style="font-size:60px;">+</div>',
+  choices: "NO_KEYS",
+  trial_duration: 1000,
+  data: {
+    test_part: 'study_fixation'
+  }
+};
+
+var test_fixation = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: '<div style="font-size:60px;">+</div>',
+  choices: "NO_KEYS",
+  trial_duration: 100,
+  data: {
+    test_part: 'test_fixation'
+  }
+};
+
+var NW_practice = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: ' ',
+    choices: ['k', ' '],
+    trial_duration: 100,
+    data: {test_part: 'NWreminder'},
+    response_ends_trial: true,
+    on_start: function(NW_practice) {
+        if (nons_list.includes(jsPsych.data.get().filter({test_part: 'STUDY'}).last(1).select('stimulus').values[0])) {
+            NW_practice.trial_duration = null,
+            NW_practice.choices = ['k'], // the key-code for the 'k' key
+            NW_practice.response_ends_trial= true,
+            NW_practice.prompt = "<br>" + "<p> Press 'k' to continue </p>"
+            if (jsPsych.data.get().filter({test_part: 'STUDY'}).last(1).select('response').values == ' ') {
+                NW_practice.stimulus = "<p> Amazing! the last item was a non-word, and you pressed the spacebar" + 
+                "<p> Great job :) </p>";
+            } else {
+                NW_practice.stimulus = "<p> The last item was a non-word, but you did not press the spacebar" + 
+                "<p> Keep that in mind for next time </p>";
+            };
+        } else {
+            if (jsPsych.data.get().filter({test_part: 'STUDY'}).last(1).select('response').values == ' ') {
+                NW_practice.trial_duration = null,
+                NW_practice.choices = ['k'], // the key-code for the 'k' key
+                NW_practice.response_ends_trial= true,
+                NW_practice.stimulus = "<p> The last item was a legal word in English, but you pressed the spacebar" + 
+                "<p> Pleae don't press any key for legal English words. </p>";
+                NW_practice.prompt = "<br>" + "<p> Press 'k' to continue </p>"
+            };
+        }
+    },
+    on_finish: function () {
+        if (count2NW == 3) {
+            count2NW = 1;
+        } else {
+            count2NW++
+        }  
+    }
+};
+
+
+const negative_words_1 = ['abortion', 'abrupt', 'afraid', 'agitation', 'allergic', 'amputation', 'anemia', 'appendicitis', 'arthritis', 'asthma', 'autopsy', 'blood', 'bowels', 'burial', 'carcass', 'cholera', 'coma', 'cramp', 'crisis', 'cyanide', 'deathbed', 'defect', 'deficit', 'disability', 'disgust', 'error', 'eulogy', 'euthanasia', 'evasive', 'failure', 'filth', 'funeral', 'fungus', 'glaucoma', 'gory', 'grievous', 'harm', 'hazardous', 'headache', 'heartbroken', 'heartburn', 'illicit', 'impair', 'incorrect', 'incurable', 'infect', 'inflammation', 'inject', 'intestine', 'allegation', 'intolerance', 'leprosy', 'loss', 'malnutrition', 'malpractice', 'messy', 'mistake', 'morbid', 'morgue', 'mourning', 'nausea', 'negligent', 'obese', 'operation', 'overgrown', 'pneumonia', 'powerless', 'radiation', 'rectum', 'sanitarium', 'separation', 'shriek', 'sickness', 'sorrowful', 'spasm', 'spew', 'spit', 'stingy', 'sunburn', 'symptom', 'syphilis', 'syringe', 'toxic', 'trauma', 'tuberculosis', 'unending', 'unfortunate', 'unhealthy']
+const negative_words_2 = ['abduct', 'accuse', 'anarchist', 'annoy', 'assault', 'beggar', 'blackmailer', 'blemish', 'blockade', 'bossy', 'brat', 'bureaucrat', 'callous', 'cocaine', 'confine', 'costly', 'courtroom', 'criticize', 'crook', 'damage', 'demolish', 'deprive', 'detonation', 'disastrous', 'discredit', 'discriminate', 'dismal', 'ditch', 'evict', 'executioner', 'federal', 'felony', 'fugitive', 'grudge', 'guillotine', 'guilty', 'handcuff', 'hellish', 'hijack', 'imprisonment', 'interrogate', 'jail', 'junkie', 'kidnap', 'killing', 'limp', 'lobbyist', 'manipulate', 'manslaughter', 'monarchy', 'nuisance', 'opposition', 'orphanage', 'patronize', 'penalty', 'perjury', 'pimp', 'politician', 'prejudice', 'problematic', 'prosecute', 'prostitute', 'punishment', 'punitive', 'purgatory', 'racist', 'ransom', 'refusal', 'retribution', 'scorn', 'scum', 'scurry', 'senate', 'slob', 'smuggler', 'snide', 'stab', 'stutter', 'subdue', 'suspect', 'terrorize', 'thrash', 'trial', 'troublesome', 'uneducated', 'unruly', 'vandal', 'victim']
+const neutral_words_1 = ['actuality', 'affiliation', 'affront', 'anomaly', 'apparition', 'astrology', 'bayonet', 'boundary', 'challenger', 'cluck', 'compile', 'corrective', 'countless', 'crush', 'curriculum', 'declare', 'digestive', 'drill', 'emotional', 'empire', 'enforce', 'exemption', 'factor', 'fetish', 'fleshy', 'foreign', 'haggle', 'highway', 'illusion', 'incarnate', 'indecent', 'induction', 'insistence', 'jumpy', 'kickoff', 'kink', 'legion', 'magnitude', 'majority', 'mascara', 'massive', 'mastermind', 'mingle', 'minion', 'multitude', 'newscast', 'nonchalant', 'obligation', 'ocular', 'ovation', 'parachute', 'pelvis', 'platoon', 'promoter', 'radius', 'ration', 'ravenous', 'rebound', 'recollect', 'restock', 'rookie', 'runway', 'sarcasm', 'sassy', 'scaffold', 'scamp', 'scramble', 'seller', 'shorten', 'singular', 'slang', 'slingshot', 'smash', 'squeal', 'stepdaughter', 'stud', 'stunt', 'suggestive', 'superstition', 'swoop', 'temptress', 'theatrical', 'trifle', 'trigger', 'tycoon', 'understudy', 'unload', 'wench']
+const neutral_words_2 = ['adamant', 'adversary', 'airway', 'albino', 'blowtorch', 'brace', 'breathless', 'bulldog', 'calculation', 'casino', 'cheap', 'complexity', 'conform', 'conjure', 'cosmetic', 'crunch', 'daredevil', 'decoy', 'deduce', 'defensive', 'denominator', 'deterrent', 'devour', 'diffuse', 'distant', 'dramatic', 'elude', 'erupt', 'escort', 'exception', 'extinguisher', 'fickle', 'finance', 'forecast', 'fringe', 'gigantic', 'gooey', 'horoscope', 'hulk', 'hunch', 'imitation', 'impenetrable', 'indigenous', 'initiation', 'intermediate', 'liquor', 'lubricant', 'maximum', 'microscopic', 'millennium', 'momentary', 'necessity', 'nuance', 'obscurity', 'observe', 'outwit', 'peasant', 'perilous', 'pivotal', 'plunge', 'prank', 'publicity', 'rapture', 'rascal', 'recap', 'recoil', 'reflex', 'refugee', 'reset', 'retreat', 'sanctum', 'sheer', 'shuffleboard', 'signify', 'species', 'squeaky', 'stormy', 'telepathy', 'tighten', 'torrent', 'trilogy', 'trousers', 'twig', 'unborn', 'usefulness', 'utilize', 'whirlwind', 'wildcat']
+
+const nonWords = [
+    [{stimulus: 'hars'}, {stimulus: 'coips'}, {stimulus: 'fognac'}, {stimulus: 'vuffaws'}, {stimulus: 'paddios'}, {stimulus: 'oidcloth'}, {stimulus: 'tairymaid'}, {stimulus: 'fropensity'}, {stimulus: 'muzzlo'}, {stimulus: 'thimneypiece'}],
+
+    [{stimulus: 'wame'}, {stimulus: 'zills'}, {stimulus: 'guidod'}, {stimulus: 'curbung'}, {stimulus: 'boxcurs'}, {stimulus: 'goquetry'}, {stimulus: 'ebclusive'}, {stimulus: 'honnivance'}, {stimulus: 'oubfox'}, {stimulus: 'phuffleboard'}]
+]
+
+const practiceList1 = [{stimulus: 'backseat'}, {stimulus: 'clingy'}, {stimulus: 'loopy'}, {stimulus: 'darkened'}, {stimulus: 'punchy'}, {stimulus: 'paranoid'}, {stimulus: 'roving'}, {stimulus: 'stinky'}, {stimulus: 'teenager'}, {stimulus: 'teething'}]
+const practiceList2 = [{stimulus: 'chauvinist'}, {stimulus: 'escalation'}, {stimulus: 'faceless'}, {stimulus: 'obsessed'}, {stimulus: 'hitter'}, {stimulus: 'muffled'}, {stimulus: 'rusted'}, {stimulus: 'stash'}, {stimulus: 'yahoo'}, {stimulus: 'womanizer'}]
+const practiceNons = [{stimulus:'pough'}, {stimulus:'ceaons'}];
+
+const nons_list = ['hars', 'coips', 'fognac', 'vuffaws', 'paddios', 'oidcloth', 'tairymaid', 'fropensity', 'muzzlo', 'thimneypiece', 'wame', 'zills', 'guidod', 'curbung', 'boxcurs', 'goquetry', 'ebclusive', 'honnivance', 'oubfox', 'phuffleboard', 'pough', 'ceaons']
+
+var stimuli_list_negative_target_1 = [];
+var stimuli_list_negative_target_2 = [];
+var stimuli_list_negative_lure_1 = [];
+var stimuli_list_negative_lure_2 = [];
+var stimuli_list_neutral_target_1 = [];
+var stimuli_list_neutral_target_2 = [];
+var stimuli_list_neutral_lure_1 = [];
+var stimuli_list_neutral_lure_2 = [];
+stimuliListsMaker(TEST_STIMULI_LIST_LENGTH / 2, stimuli_list_negative_target_1, stimuli_list_negative_lure_1, negative_words_1, 'Neg');
+stimuliListsMaker(TEST_STIMULI_LIST_LENGTH / 2, stimuli_list_negative_target_2, stimuli_list_negative_lure_2, negative_words_2, 'Neg');
+stimuliListsMaker(TEST_STIMULI_LIST_LENGTH / 2, stimuli_list_neutral_target_1, stimuli_list_neutral_lure_1, neutral_words_1, 'Neut');
+stimuliListsMaker(TEST_STIMULI_LIST_LENGTH / 2, stimuli_list_neutral_target_2, stimuli_list_neutral_lure_2, neutral_words_2, 'Neut');
+
+
+/* Creating a timeline variable for the study and test phases - stimulus parameter changes according */ 
+var study = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: jsPsych.timelineVariable('stimulus'),
+    choices: [' '], /* key codes for space bar */
+    data: {test_part: 'STUDY'},
+    trial_duration: function () {
+      if (nons_list.includes(jsPsych.timelineVariable('stimulus'))) {
+        return 1400;
+      }
+      else {
+        return 1100;
+      }},
+    on_finish: function(data) {
+        if (nons_list.includes(data.stimulus)) {
+            if (data.response !== null) {
+                data.nonWordsResponse = data.response[0] == ' ';
+            }
+            else {
+                data.nonWordsResponse = false;
+            }
+        }
+        else if (data.response !== null) {
+            data.falseNWResponse = data.response[0] == ' ';
+        }
+    }
+};
+var test = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: jsPsych.timelineVariable('stimulus'),
+    choices: ['1', '2', '3', '4', '5', '6'], /* key codes for numbers 1-6, accordingly */
+    data: {test_part: 'TEST', stimulus_type: jsPsych.timelineVariable('stimulus_type')},
+    prompt: '<img src="images/conf_scale.png" width=825 height=300></img>',
+    //on_finish: function(data){
+    //    data.is_target_response = data.target_response.includes(data.response[0]);
+    //}
+};
+
+// PRACTICE - creating the "inner timeline" for the practice session
+var STUDY_practice = {
+    timeline: [study_fixation, study, NW_practice],
+    timeline_variables: [...practiceList1,...practiceNons],
+    response_ends_trial: true,
+    sample: {
+        type: 'alternate-groups',
+        groups: [[0, 1, 2, 3, 4, 5],[6, 7, 8, 9, 10, 11]],  
+        randomize_group_order: false
+    }
+};
+var TEST_practice = {
+    timeline: [test_fixation, test],
+    timeline_variables: [...practiceList1, ...practiceList2],
+    randomize_order: true,
+    repetitions: 1,
+};
+timeline.push(initStudy_practice, STUDY_practice, initTest_practice, TEST_practice);
+
+
+// BLOCK 1 - creating an "inner timeline" - a timeline of fixation-stimuli sequence to be repeated in the big timeline
+// here is the place to decide how many repetitions each trial type will have, and to randomize
+// we will control randomization by participant number
+
+// Define the study configurations
+const studyConfigurationsB1 = [
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_1],
+}
+];
+
+const studyConfigurationsB2 = [
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_2],
+}
+];
+
+
+// Define the test configurations
+const testConfigurationsB1 = [
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_1, ...stimuli_list_negative_lure_1, ...stimuli_list_neutral_lure_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_2, ...stimuli_list_negative_lure_2, ...stimuli_list_neutral_lure_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_2, ...stimuli_list_negative_lure_1, ...stimuli_list_neutral_lure_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_1, ...stimuli_list_negative_lure_2, ...stimuli_list_neutral_lure_1],
+}
+];
+
+const testConfigurationsB2 = [
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_2, ...stimuli_list_negative_lure_2, ...stimuli_list_neutral_lure_2],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_1, ...stimuli_list_negative_lure_1, ...stimuli_list_neutral_lure_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_2, ...stimuli_list_neutral_target_1, ...stimuli_list_negative_lure_2, ...stimuli_list_neutral_lure_1],
+},
+{
+    stimuliList: [...stimuli_list_negative_target_1, ...stimuli_list_neutral_target_2, ...stimuli_list_negative_lure_1, ...stimuli_list_neutral_lure_2],
+}
+];
+
+// Randomly select study and test configurations based on subjectNum
+var selectedStudyConfigB1 = jsPsych.randomization.shuffle(studyConfigurationsB1[subjectNum % 4].stimuliList);
+var selectedTestConfigB1 = testConfigurationsB1[subjectNum % 4];
+var nonsB1 = nonWords[NW_rand % 2]
+
+// Create the study object
+var studyB1 = {
+timeline: [study_fixation, study],
+timeline_variables: [...selectedStudyConfigB1, ...nonsB1],
+response_ends_trial: false,
+sample: {
+        type: 'alternate-groups',
+        groups: STIMULI_NONS_GRP_ORDR,  
+        randomize_group_order: false
+    },
+data: {
+    Block: 'block1'
+},
+};
+
+// Create the test object
+var testB1 = {
+timeline: [test_fixation, test],
+timeline_variables: selectedTestConfigB1.stimuliList,
+randomize_order: true,
+repetitions: 1,
+data: {
+    Block: 'block1'
+},
+};
+
+timeline.push(initStudy_b1, studyB1, initTest, testB1, endTest_b1);
+
+// BLOCK 2 - again, creating an "inner timeline" - a timeline of fixation-stimuli sequence to be repeated in the big timeline
+// here is the place to decide how many repetitions each trial type will have, and to randomize
+// we will control randomization by participant number
+
+// Randomly select study and test configurations based on subjectNum + 2 for the second block
+selectedStudyConfigB2 = jsPsych.randomization.shuffle(studyConfigurationsB2[subjectNum % 4].stimuliList);
+selectedTestConfigB2 = testConfigurationsB2[subjectNum % 4];
+var nonsB2 = nonWords[(NW_rand + 1) % 2]
+
+// Create the study object
+var studyB2 = {
+timeline: [study_fixation, study],
+timeline_variables: [...selectedStudyConfigB2, ...nonsB2],
+response_ends_trial: false,
+sample: {
+        type: 'alternate-groups',
+        groups: STIMULI_NONS_GRP_ORDR,  
+        randomize_group_order: false
+    },
+data: {
+    Block: 'block2',
+},
+};
+
+// Create the test object
+var testB2 = {
+timeline: [test_fixation, test],
+timeline_variables: selectedTestConfigB2.stimuliList,
+randomize_order: true,
+repetitions: 1,
+data: {
+    Block: 'block2',
+},
+};
+
+// Add the study object to the main timeline
+timeline.push(initStudy_b2, studyB2, initTest, testB2);
+
+var check_if_written = {
+        type: jsPsychHtmlButtonResponse,
+        stimulus: "<h3> Just before we are done </h3>" +
+        "<p> To help us in data analysis, please click  on the <strong>'Wrote'</strong> button if during either of the study phases, </p>" +
+        "<p> when words were presented for study, you wrote down some or all of the words. </p>" +
+        "<p> Otherwise click on the <strong> 'didn't write'</strong> button. </p>",
+        choices: ['<u>Wrote</u> some or all of the words', "<u>Didn't write</u> any of the words"],
+    };
+
+timeline.push(check_if_written);
+
+/* Creating the last window in the experiment to end the experiment */
+var end_exp = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: "<h4> We are done! </h4>" +
+    "<p> Thank you for your participance in our experiment. </p>" +
+    "<br>" + "<p> In order to complete the study, you have to go back to Prolific </p>" + "<br>",
+    prompt: "<p> <a href='https://app.prolific.co/submissions/complete?cc=REDACTED' target='_blank'> Click here to return to Prolific</a></p>",
+    choices: 'NO_KEYS',
+    trial_duration: 20000
+};
+timeline.push(end_exp);
+
+jsPsych.run(timeline);
+  </script>
+</html>

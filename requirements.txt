@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+# only for scripts/stimulus_selection:
+gensim
+matplotlib
+seaborn
+joblib
+tqdm
