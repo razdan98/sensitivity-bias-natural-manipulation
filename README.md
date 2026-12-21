@@ -12,7 +12,7 @@ Data, stimuli, experiment code and analysis scripts.
 | `scripts/bootstrap_type1_error.py` | Reproduces the Type I error rates (Tables / Figures 2 and 4) from the ROC files. |
 | `scripts/appendix_A_model_fitting/MLE_non_cumulative.py` | Appendix A model fitting (UVSD, DPSD, Gumbel; G2 tests, shared-d_a constraint). Reads the ROC file; `MLE_EXPERIMENT=mixed` or `blocked`; `MLE_N_SUBJECTS=5` for a quick test. Full run fits every participant and may take hours. |
 | `scripts/stimulus_selection/` | Scripts used to build and match the word lists (word2vec semantic relatedness; random search over list partitions). |
-| `scripts/original_exploratory_not_runnable/` | The original analysis script, kept for transparency. See note below. |
+| `scripts/roc_analysis/roc_analysis.py` | From trial-level data to per-participant ROC points and measures (d_a, d', A', Pr, criterion, c_a, AUC). Reproduces `*_ROC_for_analysis.csv`. Usage: `python scripts/roc_analysis/roc_analysis.py [mixed|blocked]`. |
 | `Results/` | Output of `bootstrap_type1_error.py` (5,000 iterations, seed 1). |
 
 ## Data dictionary
@@ -27,6 +27,7 @@ Data cleaning (Experiment 2): three retained participants (`E2_P1496`, `E2_P1737
 ## Reproducing the results
 ```
 pip install -r requirements.txt
+python scripts/roc_analysis/roc_analysis.py            # optional: recompute the ROC measures from the trial data
 python scripts/bootstrap_type1_error.py --iterations 5000 --seed 1
 ```
 Runs in a few seconds and writes `Results/bootstrap_T1ER_mixed.csv` and `Results/bootstrap_T1ER_blocked.csv`. Within-sample resampling is without replacement: the 960 participants are shuffled and split into non-overlapping groups of N = 24, 48, 96, 192; Negative vs Neutral are compared with paired t tests (alpha = .05). Values differ from the manuscript only by Monte Carlo error (about +-.003). Experiment 2 values are those after the cleaning described above and are slightly higher than the earlier version for Pr and d' (for example Pr at N = 192: .435 instead of .429); update the manuscript and figure 4 if needed.
@@ -34,7 +35,7 @@ Runs in a few seconds and writes `Results/bootstrap_T1ER_mixed.csv` and `Results
 ## Notes
 - Participant IDs are anonymous (`E1_P0001` ...); original recruitment IDs are not shared.
 - `full_data_before_filter.csv` does not include the non-word catch trials, so the exclusion criteria (non-word miss rate, false alarms to non-words, task completion) cannot be re-applied from this file. The ROC files contain the retained 960 participants of each experiment.
-- `scripts/original_exploratory_not_runnable/Bootstrap_Valence_Rand_Pull.py` is the original script that processed the raw jsPsych exports (with non-word catch trials and exclusions). It points to local file paths and raw exports that are not shared (they contain recruitment IDs), so it is provided for documentation only.
-- `Mixed_RandPull_Conf.html` is the experiment code of Experiment 1 (mixed design), as run; the Prolific completion code is redacted. `Blocked_RandPull_Conf.html` is the code of Experiment 2 (blocked design). It was rebuilt from the mixed code and the Experiment 2 data: each block holds one valence (subjectNum 1 or 4 = negative block first, 2 or 3 = neutral block first), with 88 old and 88 new words per valence drawn at random from a 176-word pool. Non-words, practice items, instructions and timing are the same as in the mixed code. Both experiments used jsPsych version 7.3. The non-words were the same in both experiments. [TO VERIFY: the original blocked file.]
+- `scripts/roc_analysis/roc_analysis.py` is a cleaned version of the lab script that computes the measures. Formulas are unchanged. Paths and the identifier column were changed, `g_p` was removed, and the slope uses `numpy.polyfit` in place of scikit-learn. The participant-exclusion step (non-word catch trials, task completion) is not included. The script takes the retained participants from the shared ROC file, then recomputes every measure from the trial data. The Mann-Whitney AUC columns (`auc_mw_*`) add random noise to break ties and so are not exactly reproducible. All other columns are reproduced to within 1e-13. Output goes to `Results/recomputed_<experiment>_ROC.csv`.
+- `Mixed_RandPull_Conf.html` is the experiment code of Experiment 1 (mixed design), as run; the Prolific completion code is redacted. `Blocked_RandPull_Conf.html` is the code of Experiment 2 (blocked design). It was rebuilt from the mixed code and the Experiment 2 data: each block holds one valence (subjectNum 1 or 4 = negative block first, 2 or 3 = neutral block first), with 88 old and 88 new words per valence drawn at random from a 176-word pool. Non-words, practice items, instructions and timing are the same as in the mixed code. Both experiments used jsPsych version 7.3. The non-words were the same in both experiments.
 - Authors: Raz Danino. There is no preprint.
 - License: data, stimuli and materials are released under CC BY 4.0; code is released under the MIT License (copyright Raz Danino).
