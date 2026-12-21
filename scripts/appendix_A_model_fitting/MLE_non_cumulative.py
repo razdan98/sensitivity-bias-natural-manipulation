@@ -13,7 +13,7 @@ from functools import partial
 from scipy.optimize import minimize
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import norm, gumbel_l, chi2
+from scipy.stats import norm, chi2
 from tqdm import tqdm
 import math
 from random import seed, shuffle
@@ -127,48 +127,6 @@ def _roc_nll_or_g2(hits_count, fas_count, P_hit_nc, P_fa_nc,
         return 2.0 * (np.sum(O_h[mh] * np.log(O_h[mh] / E_h[mh])) +
                       np.sum(O_f[mf] * np.log(O_f[mf] / E_f[mf])))
     return np.sum(O_h * np.log(P_hit_nc)) + np.sum(O_f * np.log(P_fa_nc))
-
-
-def GumbelSDT_loss_non_cumulative(
-    params, roc_data,
-    fix_scale=True,
-    signal_trials=TRIALS_PER_COND,
-    noise_trials=TRIALS_PER_COND,
-    use_G2=False
-):
-    """
-    Non-cumulative Gumbel-min SDT loss / G².
-
-    Lure:   X_L ~ Gumbel(0,   beta_n)   [beta_n = 1 fixed]
-    Target: X_T ~ Gumbel(mu_s, beta_s)  [beta_s = 1 if fix_scale]
-
-    P_hit(c) = 1 - Gumbel_L.cdf(c, loc=mu_s, scale=beta_s)
-    P_fa(c)  = 1 - Gumbel_L.cdf(c, loc=0,    scale=beta_n)
-    """
-    eps = 1e-8
-    if fix_scale:
-        mu_s, *criteria = params
-        beta_n = beta_s = 1.0
-    else:
-        mu_s, beta_s, *criteria = params
-        beta_n = 1.0
-
-    criteria = sorted(criteria, reverse=True)
-    crit = np.asarray(criteria, float)
-
-    # Model predictions depend only on params/criteria, not on the subject —
-    # compute once outside the loop.
-    P_hit_nc = np.clip(_bin_probs(1.0 - gumbel_l.cdf(crit, loc=mu_s, scale=beta_s)), eps, 1 - eps)
-    P_fa_nc  = np.clip(_bin_probs(1.0 - gumbel_l.cdf(crit, loc=0.0,  scale=beta_n)), eps, 1 - eps)
-
-    total = 0.0
-    for subj in roc_data:
-        hits_count, fas_count = cumrates_to_counts(
-            subj["hit_rates"], subj["fa_rates"], signal_trials, noise_trials)
-        total += _roc_nll_or_g2(hits_count, fas_count, P_hit_nc, P_fa_nc,
-                                signal_trials, noise_trials, use_G2)
-
-    return total if use_G2 else -total
 
 
 def DPSD_loss_non_cumulative(
@@ -328,41 +286,6 @@ def fit_condition_DPSD(roc_data, label,
     return res
 
 
-def fit_condition_Gumbel(roc_data, label, fix_scale=True,
-                         signal_trials=TRIALS_PER_COND, noise_trials=TRIALS_PER_COND):
-    k = max(len(s["hit_rates"]) for s in roc_data)
-    init_crit = _init_criteria(k)
-
-    if fix_scale:
-        x0   = [1.0] + init_crit
-        bnds = [(0, 5)] + [(-5, 5)] * k
-    else:
-        x0   = [1.0, 1.0] + init_crit
-        bnds = [(0, 5), (0.1, 3.0)] + [(-5, 5)] * k
-
-    fun = partial(GumbelSDT_loss_non_cumulative, roc_data=roc_data,
-                  fix_scale=fix_scale,
-                  signal_trials=signal_trials, noise_trials=noise_trials, use_G2=False)
-
-    bar, cb = make_bar(f"Fitting {label} (Gumbel-min SDT)")
-    res = minimize(fun, x0, method='L-BFGS-B', bounds=bnds, options={'maxls': 50}, callback=cb)
-    bar.close()
-
-    if fix_scale:
-        mu = res.x[0];  beta_s = 1.0
-    else:
-        mu, beta_s = res.x[0], res.x[1]
-    crit = sorted(res.x[1 if fix_scale else 2:], reverse=True)
-
-    print(f"\n--- {label} Gumbel-min SDT ---")
-    print(f"μ_signal  = {mu:.3f}")
-    if not fix_scale:
-        print(f"β_scale   = {beta_s:.3f}")
-    print(f"criteria  = {[round(c, 3) for c in crit]}")
-    print(f"Max Log-L = {-res.fun:.2f}")
-    return res
-
-
 def fit_group(roc_data, label, model='uvsd',
               signal_trials=TRIALS_PER_COND, noise_trials=TRIALS_PER_COND, **kwargs):
     """
@@ -370,10 +293,10 @@ def fit_group(roc_data, label, model='uvsd',
 
     Parameters
     ----------
-    model : 'uvsd' | 'dpsd' | 'gumbel'
+    model : 'uvsd' | 'dpsd'
     signal_trials, noise_trials : int
     **kwargs : passed to the model-specific fitter
-               (e.g. fix_sigma_ratio for uvsd/dpsd, fix_scale for gumbel)
+               (e.g. fix_sigma_ratio for uvsd/dpsd)
     """
     if model == 'uvsd':
         return fit_condition_UVSD(roc_data, label, signal_trials=signal_trials,
@@ -381,11 +304,8 @@ def fit_group(roc_data, label, model='uvsd',
     elif model == 'dpsd':
         return fit_condition_DPSD(roc_data, label, signal_trials=signal_trials,
                                   noise_trials=noise_trials)
-    elif model == 'gumbel':
-        return fit_condition_Gumbel(roc_data, label, signal_trials=signal_trials,
-                                    noise_trials=noise_trials, **kwargs)
     else:
-        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd', 'dpsd', or 'gumbel'.")
+        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd' or 'dpsd'.")
 
 
 # =============================================================================
@@ -534,77 +454,6 @@ def fit_dpsd_per_subject_by_condition(
     return results
 
 
-def fit_gumbel_per_subject_by_condition(
-    roc_neut, roc_neg,
-    fix_scale=True,
-    use_G2=False,
-    joint=False,
-    signal_trials=TRIALS_PER_COND,
-    noise_trials=TRIALS_PER_COND,
-    verbose=True
-):
-    """Fit Gumbel-min SDT model per subject & condition. Returns list of per-subject result dicts.
-
-    joint : bool — see fit_uvsdt_per_subject_by_condition for description.
-    """
-    results = []
-    for subj_neut, subj_neg in zip(roc_neut, roc_neg):
-        sid = subj_neut["subject"]
-        assert sid == subj_neg["subject"], f"ID mismatch: {sid}"
-        cond_res = {"subject": sid}
-
-        for label, roc in [("neutral", subj_neut), ("negative", subj_neg)]:
-            hr_list = _impute_nans(roc["hit_rates"])
-            fa_list = _impute_nans(roc["fa_rates"])
-            n_criteria = len(hr_list)
-            n_bins = n_criteria + 1
-
-            if fix_scale:
-                x0   = [1.0] + _init_criteria(n_criteria)
-                bnds = [(0, 5)] + [(-5, 5)] * n_criteria
-            else:
-                x0   = [1.0, 1.0] + _init_criteria(n_criteria)
-                bnds = [(0, 5), (0.1, 3.0)] + [(-5, 5)] * n_criteria
-
-            fun = partial(GumbelSDT_loss_non_cumulative,
-                          roc_data=[{"hit_rates": hr_list, "fa_rates": fa_list}],
-                          fix_scale=fix_scale,
-                          signal_trials=signal_trials, noise_trials=noise_trials, use_G2=use_G2)
-
-            res = minimize(fun, x0, bounds=bnds, method="L-BFGS-B", options={'maxls': 50})
-            if not res.success:
-                if verbose: print(f"[Warning] Optimization failed: {sid} ({label})")
-                continue
-
-            params = res.x
-            if use_G2:
-                G2   = res.fun
-                logL = -GumbelSDT_loss_non_cumulative(params, [{"hit_rates": hr_list, "fa_rates": fa_list}],
-                                                       fix_scale, signal_trials, noise_trials, use_G2=False)
-            else:
-                logL = -res.fun
-                G2   = GumbelSDT_loss_non_cumulative(params, [{"hit_rates": hr_list, "fa_rates": fa_list}],
-                                                      fix_scale, signal_trials, noise_trials, use_G2=True)
-
-            df    = (n_bins * 2) - 2 - len(params)
-            p_val = 1 - chi2.cdf(G2, df)
-
-            if verbose:
-                print(f"Subject: {sid}, {label}, G²={G2:.2f}, df={df}, p={p_val:.4f}, LogL={logL:.2f}")
-
-            cond_res[label] = {"params": params, "G2": G2, "df": df, "p": p_val, "logL": logL}
-
-        if joint and "neutral" in cond_res and "negative" in cond_res:
-            jG2 = cond_res["neutral"]["G2"] + cond_res["negative"]["G2"]
-            jdf = cond_res["neutral"]["df"]  + cond_res["negative"]["df"]
-            cond_res["joint"] = {"G2": jG2, "df": jdf, "p": 1 - chi2.cdf(jG2, jdf)}
-            if verbose:
-                print(f"Subject: {sid}, joint,   G²={jG2:.2f}, df={jdf}, p={cond_res['joint']['p']:.4f}")
-
-        results.append(cond_res)
-    return results
-
-
 def fit_per_subject_by_condition(
     roc_neut, roc_neg,
     model='uvsd',
@@ -617,9 +466,9 @@ def fit_per_subject_by_condition(
 
     Parameters
     ----------
-    model : 'uvsd' | 'dpsd' | 'gumbel'
+    model : 'uvsd' | 'dpsd'
     signal_trials, noise_trials : int
-    **kwargs : e.g. fix_sigma_ratio (uvsd/dpsd), fix_scale (gumbel), use_G2, verbose
+    **kwargs : e.g. fix_sigma_ratio (uvsd/dpsd), use_G2, verbose
     """
     if model == 'uvsd':
         return fit_uvsdt_per_subject_by_condition(
@@ -627,11 +476,8 @@ def fit_per_subject_by_condition(
     elif model == 'dpsd':
         return fit_dpsd_per_subject_by_condition(
             roc_neut, roc_neg, signal_trials=signal_trials, noise_trials=noise_trials, **kwargs)
-    elif model == 'gumbel':
-        return fit_gumbel_per_subject_by_condition(
-            roc_neut, roc_neg, signal_trials=signal_trials, noise_trials=noise_trials, **kwargs)
     else:
-        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd', 'dpsd', or 'gumbel'.")
+        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd' or 'dpsd'.")
 
 
 # =============================================================================
@@ -953,129 +799,6 @@ def compare_shared_vs_full_model_g2_aggregated_roc(
 
 
 # =============================================================================
-# Model Comparison — Gumbel
-# =============================================================================
-
-def compare_shared_vs_full_model_g2_aggregated_roc_gumbel(
-    roc_data1, roc_data2,
-    share_mu=False,
-    share_criteria=False,
-    signal_trials=TRIALS_PER_COND,
-    noise_trials=TRIALS_PER_COND,
-    use_G2=False,
-    verbose=True
-):
-    """
-    Compare shared vs full Gumbel-min SDT models (β fixed = 1)
-    on aggregated ROC data.
-    """
-    roc1, total_sig, total_nse = _aggregate_roc(roc_data1, signal_trials, noise_trials)
-    roc2, _,         _         = _aggregate_roc(roc_data2, signal_trials, noise_trials)
-    roc1["subject"] = "agg1"
-    roc2["subject"] = "agg2"
-
-    k = len(roc1['hit_rates'])
-    init_crit = _init_criteria(k)
-
-    init_mu = [1.0] if share_mu else [1.0, 1.0]
-    init_crit2 = init_crit if share_criteria else init_crit + init_crit
-    x0_shared = init_mu + init_crit2
-    bnds = ([(0, 5)] if share_mu else [(0, 5), (0, 5)]) + [(-5, 5)] * len(init_crit2)
-
-    def _eval_g(params_vec, roc):
-        return GumbelSDT_loss_non_cumulative(
-            params_vec, [roc], fix_scale=True,
-            signal_trials=total_sig, noise_trials=total_nse, use_G2=use_G2)
-
-    def loss_shared(p):
-        i = 0
-        if share_mu:
-            mu1 = mu2 = p[i]; i += 1
-        else:
-            mu1, mu2 = p[i], p[i+1]; i += 2
-        if share_criteria:
-            c1 = c2 = list(p[i:i+k])
-        else:
-            c1 = list(p[i:i+k]); i += k
-            c2 = list(p[i:i+k])
-        c1, c2 = sorted(c1, reverse=True), sorted(c2, reverse=True)
-        return _eval_g([mu1] + c1, roc1) + _eval_g([mu2] + c2, roc2)
-
-    res_shared = minimize(loss_shared, x0_shared, method='L-BFGS-B', bounds=bnds, options={'maxls': 50})
-
-    x0_full   = [1.0] + init_crit
-    bnds_full = [(0, 5)] + [(-5, 5)] * k
-    res1 = minimize(lambda p, r=roc1: _eval_g(p, r), x0_full, method='L-BFGS-B', bounds=bnds_full, options={'maxls': 50})
-    res2 = minimize(lambda p, r=roc2: _eval_g(p, r), x0_full, method='L-BFGS-B', bounds=bnds_full, options={'maxls': 50})
-
-    if use_G2:
-        stat_shared, stat_full = res_shared.fun, res1.fun + res2.fun
-        stat = stat_shared - stat_full
-    else:
-        nll_shared, nll_full = res_shared.fun, res1.fun + res2.fun
-        stat = 2 * (nll_shared - nll_full)
-        stat_full, stat_shared = -nll_full, -nll_shared
-
-    k_mu   = 1 if share_mu       else 2
-    k_crit = k if share_criteria  else 2 * k
-    df   = (2 + 2*k) - (k_mu + k_crit)
-    # Note: full model has (1 + k) params per condition = 2 + 2k total;
-    #       no sigma param for Gumbel (beta fixed)
-    pval = 1 - chi2.cdf(stat, df)
-
-    if verbose:
-        i = 0
-        if share_mu:
-            mu1 = mu2 = res_shared.x[i]; i += 1
-        else:
-            mu1, mu2 = res_shared.x[i:i+2]; i += 2
-        if share_criteria:
-            c1 = c2 = res_shared.x[i:i+k]
-        else:
-            c1 = res_shared.x[i:i+k]
-            c2 = res_shared.x[i+k:i+2*k]
-        c1, c2 = sorted(c1, reverse=True), sorted(c2, reverse=True)
-
-        print("\n--- Shared Gumbel Model Parameters (β = 1 fixed) ---")
-        print(f"μ1={mu1:.3f}, μ2={mu2:.3f}")
-        print(f"crit1={[f'{c:.3f}' for c in c1]}")
-        print(f"crit2={[f'{c:.3f}' for c in c2]}")
-        print("\n--- Full Model Parameters (β = 1 fixed) ---")
-        print(f"[1] μ={res1.x[0]:.3f}, crit={[round(c, 3) for c in sorted(res1.x[1:], reverse=True)]}")
-        print(f"[2] μ={res2.x[0]:.3f}, crit={[round(c, 3) for c in sorted(res2.x[1:], reverse=True)]}")
-        if use_G2:
-            print(f"\n--- G² Comparison ---")
-            print(f"G²_full   = {stat_full:.2f}")
-            print(f"G²_shared = {stat_shared:.2f}")
-            print(f"ΔG²       = {stat:.2f}, df={df}, p={pval:.4f}")
-        else:
-            print(f"\n--- Likelihood-Ratio Test ---")
-            print(f"LogL_full   = {stat_full:.2f}")
-            print(f"LogL_shared = {stat_shared:.2f}")
-            print(f"LR          = {stat:.2f}, df={df}, p={pval:.4f}")
-
-    # Return shared params as a structured dict (no sigma for Gumbel). Shared
-    # values expanded to both conditions; criteria sorted.
-    p = 0
-    if share_mu:
-        s_mu1 = s_mu2 = float(res_shared.x[p]); p += 1
-    else:
-        s_mu1, s_mu2 = float(res_shared.x[p]), float(res_shared.x[p + 1]); p += 2
-    if share_criteria:
-        s_c1 = s_c2 = sorted(res_shared.x[p:p + k], reverse=True)
-    else:
-        s_c1 = sorted(res_shared.x[p:p + k],         reverse=True)
-        s_c2 = sorted(res_shared.x[p + k:p + 2 * k], reverse=True)
-    shared_out = {
-        "mu1": s_mu1, "mu2": s_mu2,
-        "crit1": [float(x) for x in s_c1], "crit2": [float(x) for x in s_c2],
-    }
-    full1_out = [res1.x[0]] + sorted(res1.x[1:], reverse=True)
-    full2_out = [res2.x[0]] + sorted(res2.x[1:], reverse=True)
-    return stat, df, pval, shared_out, full1_out, full2_out
-
-
-# =============================================================================
 # Per-Subject Constraint Adequacy Test
 # =============================================================================
 
@@ -1305,7 +1028,7 @@ def compare_model_fits(model_results_dict,
                        criteria=("G2", "AIC", "BIC"),
                        joint=False):
     """
-    Compare several fitted models (e.g. UVSD, DPSD, Gumbel) across participants
+    Compare several fitted models (e.g. UVSD, DPSD) across participants
     and conditions, using goodness-of-fit (G²) and information criteria (AIC, BIC).
 
     Parameters
@@ -1666,7 +1389,7 @@ def analyze_comparison_results(
     comparison_results : list of dicts
         Output of run_comparison_chunks. Each dict must have:
         'pval', 'stat', 'cond1', 'cond2'  (and optionally 'shared').
-    model  : 'uvsd' | 'gumbel'  — determines parameter layout (mu,sigma,crits vs mu,crits)
+    model  : 'uvsd'  — determines parameter layout (mu,sigma,crits)
     alpha  : float  — significance threshold (default 0.05)
     verbose: bool
 
@@ -1951,7 +1674,7 @@ def run_gof_chunks(
 
     Parameters
     ----------
-    model         : 'uvsd' | 'dpsd' | 'gumbel'
+    model         : 'uvsd' | 'dpsd'
     chunk_size    : int   — number of subjects per chunk
     signal_trials : int   — trials per subject in the signal condition
     noise_trials  : int   — trials per subject in the noise condition
@@ -1974,15 +1697,9 @@ def run_gof_chunks(
             get_x0=lambda k: [1.0, 0.5] + _init_criteria(k),
             get_bnds=lambda k: [(0, 5), (0.01, 0.99)] + [(-5, 5)] * k,
         ),
-        'gumbel': dict(
-            loss_fn=GumbelSDT_loss_non_cumulative,
-            loss_kw=dict(fix_scale=True),
-            get_x0=lambda k: [1.0] + _init_criteria(k),
-            get_bnds=lambda k: [(0, 5)] + [(-5, 5)] * k,
-        ),
     }
     if model not in _GOF_CFG:
-        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd', 'dpsd', or 'gumbel'.")
+        raise ValueError(f"Unknown model '{model}'. Choose 'uvsd' or 'dpsd'.")
 
     cfg        = _GOF_CFG[model]
     loss_fn    = cfg['loss_fn']
@@ -2084,7 +1801,7 @@ def run_comparison_chunks(
 
     Parameters
     ----------
-    model          : 'uvsd' | 'gumbel'  (DPSD comparison not implemented)
+    model          : 'uvsd'  (DPSD comparison not implemented)
     chunk_size     : int   — subjects per chunk (use len(roc_neut) for one global test)
     aggregated     : bool  — if True, aggregate counts within chunk before fitting
     share_mu       : bool  — constrain μ to be equal across conditions
@@ -2112,8 +1829,6 @@ def run_comparison_chunks(
     """
     if model == 'dpsd':
         raise NotImplementedError("Model comparison for DPSD is not implemented.")
-    if model == 'gumbel' and not aggregated:
-        raise NotImplementedError("Non-aggregated Gumbel comparison is not implemented. Use aggregated=True.")
 
     n_subjects = len(roc_neut)
     n_chunks   = math.ceil(n_subjects / chunk_size)
@@ -2148,17 +1863,8 @@ def run_comparison_chunks(
                 use_G2=use_G2,
                 verbose=verbose
             )
-        elif model == 'gumbel':
-            stat, df, pval, res_shared, res1, res2 = \
-                compare_shared_vs_full_model_g2_aggregated_roc_gumbel(
-                    chunk_neut, chunk_neg,
-                    share_mu=share_mu,
-                    share_criteria=share_criteria,
-                    signal_trials=signal_trials,
-                    noise_trials=noise_trials,
-                    use_G2=use_G2,
-                    verbose=verbose
-                )
+        else:
+            raise ValueError(f"Unknown model '{model}'. Only 'uvsd' is supported.")
 
         entry = {
             'chunk':  chunk_idx,
@@ -2178,7 +1884,6 @@ def run_comparison_chunks(
             else:
                 _fit_fn = {
                     'uvsd':   fit_uvsdt_per_subject_by_condition,
-                    'gumbel': fit_gumbel_per_subject_by_condition,
                     'dpsd':   fit_dpsd_per_subject_by_condition,
                 }[model]
                 if aggregated:
@@ -2272,8 +1977,7 @@ analysis = analyze_comparison_results(comparison_results, model='uvsd', alpha=0.
 
 uvsd_res = fit_per_subject_by_condition(roc_neut, roc_neg, model='uvsd', signal_trials=n_trials, noise_trials=n_trials, verbose=False)
 dpsd_res = fit_per_subject_by_condition(roc_neut, roc_neg, model='dpsd', signal_trials=n_trials, noise_trials=n_trials)
-gumbel_res = fit_per_subject_by_condition(roc_neut, roc_neg, model='gumbel', signal_trials=n_trials, noise_trials=n_trials)
-compare_model_fits({'UVSD': uvsd_res, 'DPSD': dpsd_res, 'Gumbel': gumbel_res})
+compare_model_fits({'UVSD': uvsd_res, 'DPSD': dpsd_res})
 
 # GOF and comparison chunks
 run_gof_chunks(roc_neut, roc_neg, model='uvsd', chunk_size=1, signal_trials=n_trials, noise_trials=n_trials)

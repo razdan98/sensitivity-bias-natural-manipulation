@@ -12,7 +12,7 @@
 #     The exclusion rules are reported in the manuscript.
 #  4. The slope is the least-squares line of zHR on zFAR, computed with numpy.polyfit
 #     (identical to the scikit-learn LinearRegression used in the lab version).
-#  5. The g' measure was removed, and the bootstrap and plotting sections were left out
+#  5. The bootstrap and plotting sections were left out
 #     (the bootstrap is in ../bootstrap_type1_error.py).
 #  6. Experiment 2 (blocked): three participants have two runs under one ID.
 #     Only the first run is kept (first occurrence of each trial_index).
@@ -258,7 +258,7 @@ def run(name):
     out.to_csv(out_dir / f"recomputed_{name}_ROC.csv", index=False)
 
     # Comparison with the shared ROC file (all deterministic columns)
-    skip = {'participant_id', 'condition', 'auc_mw_neg', 'auc_mw_neut', 'g_p'}
+    skip = {'participant_id', 'condition', 'auc_mw_neg', 'auc_mw_neut'}
     a = out.set_index(['participant_id', 'condition']).sort_index()
     b = shared.set_index(['participant_id', 'condition']).sort_index()
     worst = {}
