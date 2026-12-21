@@ -2,6 +2,8 @@
 
 Data, stimuli, experiment code and analysis scripts.
 
+Archived on Zenodo: [10.5281/zenodo.25504862](https://doi.org/10.5281/zenodo.25504862) (concept DOI; always resolves to the latest version). See `CITATION.cff` for the citation.
+
 ## Folder structure
 | Folder | Content |
 |---|---|
