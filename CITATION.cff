@@ -22,7 +22,7 @@ authors:
     given-names: "Yonatan"
     affiliation: "Tel Aviv University"
     orcid: "https://orcid.org/0000-0003-0345-6727"
-version: "1.0.1"
+version: "1.0.2"
 doi: 10.5281/zenodo.25504862
 license: CC-BY-4.0
 type: dataset

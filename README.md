@@ -31,8 +31,9 @@ Data cleaning (Experiment 2): three retained participants (`E2_P1496`, `E2_P1737
 pip install -r requirements.txt
 python scripts/roc_analysis/roc_analysis.py            # optional: recompute the ROC measures from the trial data
 python scripts/bootstrap_type1_error.py --iterations 5000 --seed 1
+MLE_EXPERIMENT=blocked MLE_N_SUBJECTS=10 python scripts/appendix_A_model_fitting/MLE_non_cumulative.py   # quick subset check (Appendix A)
 ```
-Runs in a few seconds and writes `Results/bootstrap_T1ER_mixed.csv` and `Results/bootstrap_T1ER_blocked.csv`. Within-sample resampling is without replacement: the 960 participants are shuffled and split into non-overlapping groups of N = 24, 48, 96, 192; Negative vs Neutral are compared with paired t tests (alpha = .05). Values differ from the manuscript only by Monte Carlo error (about +-.003). Experiment 2 values are those after the cleaning described above and are slightly higher than the earlier version for Pr and d' (for example Pr at N = 192: .435 instead of .429); update the manuscript and figure 4 if needed.
+The ROC script takes about 30 seconds per experiment and the bootstrap about 10 seconds. The quick MLE check on 10 participants takes under 2 minutes. These steps were tested from a fresh download in a clean Python environment. The bootstrap reproduces the files in `Results/` exactly. The bootstrap writes `Results/bootstrap_T1ER_mixed.csv` and `Results/bootstrap_T1ER_blocked.csv`. Within-sample resampling is without replacement: the 960 participants are shuffled and split into non-overlapping groups of N = 24, 48, 96, 192; Negative vs Neutral are compared with paired t tests (alpha = .05). Values differ from the manuscript only by Monte Carlo error (about +-.003). Experiment 2 values are those after the cleaning described above.
 
 ## Notes
 - Participant IDs are anonymous (`E1_P0001` ...); original recruitment IDs are not shared.

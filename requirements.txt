@@ -1,9 +1,10 @@
+# core (ROC analysis, bootstrap, Appendix A model fitting)
 numpy
 pandas
 scipy
+matplotlib
+tqdm
 # only for scripts/stimulus_selection:
 gensim
-matplotlib
 seaborn
 joblib
-tqdm

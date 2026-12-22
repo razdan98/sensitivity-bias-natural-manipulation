@@ -3,3 +3,4 @@ Thumbs.db
 __pycache__/
 *.pyc
 OSF_private/
+Results/recomputed_*.csv
